@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Zombie War</title>
+<style>
+body { margin:0; overflow:hidden; }
+#ui {
+position:absolute;
+top:10px;
+left:10px;
+color:white;
+font-family:Arial;
+}
+</style>
+</head>
+<body>
+
+<div id="ui">
+<h2>Zombie War</h2>
+<p>WASD = bewegen | Klik = schieten</p>
+<p id="level">Level 1</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+
+<script>
+
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight,0.1,1000);
+let renderer = new THREE.WebGLRenderer();
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+let light = new THREE.DirectionalLight(0xffffff,1);
+light.position.set(10,10,5);
+scene.add(light);
+
+let floorGeo = new THREE.PlaneGeometry(200,200);
+let floorMat = new THREE.MeshPhongMaterial({color:0x335533});
+let floor = new THREE.Mesh(floorGeo,floorMat);
+
+floor.rotation.x = -Math.PI/2;
+scene.add(floor);
+
+camera.position.y = 2;
+
+let zombies = [];
+let level = 1;
+
+function spawnZombies(){
+
+for(let i=0;i<level*5;i++){
+
+let geo = new THREE.BoxGeometry(1,2,1);
+let mat = new THREE.MeshPhongMaterial({color:0x00aa00});
+let zombie = new THREE.Mesh(geo,mat);
+
+zombie.position.x = Math.random()*40-20;
+zombie.position.z = Math.random()*40-20;
+zombie.position.y = 1;
+
+scene.add(zombie);
+zombies.push(zombie);
+
+}
+
+}
+
+spawnZombies();
+
+let keys = {};
+
+document.addEventListener("keydown",e=>keys[e.key]=true);
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+document.addEventListener("click",shoot);
+
+function shoot(){
+
+let raycaster = new THREE.Raycaster();
+raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+
+let hits = raycaster.intersectObjects(zombies);
+
+if(hits.length>0){
+
+scene.remove(hits[0].object);
+zombies.splice(zombies.indexOf(hits[0].object),1);
+
+}
+
+}
+
+function movePlayer(){
+
+let speed=0.2;
+
+if(keys["w"]) camera.position.z -= speed;
+if(keys["s"]) camera.position.z += speed;
+if(keys["a"]) camera.position.x -= speed;
+if(keys["d"]) camera.position.x += speed;
+
+}
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+movePlayer();
+
+zombies.forEach(z=>{
+
+let dx = camera.position.x - z.position.x;
+let dz = camera.position.z - z.position.z;
+
+z.position.x += dx*0.002;
+z.position.z += dz*0.002;
+
+});
+
+if(zombies.length===0){
+
+level++;
+document.getElementById("level").innerText="Level "+level;
+
+spawnZombies();
+
+}
+
+renderer.render(scene,camera);
+
+}
+
+animate();
+
+</script>
+</body>
+</html>
